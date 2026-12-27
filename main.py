@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""One Polite Rule for the Office Microwave — a make.fun entry.
+"""A courteous note for the office microwave, for make.fun.
 
-The grievance every office knows but the brief's examples skip:
-the lunch that beeps, and beeps, while its owner is nowhere,
-and the timer abandoned at 00:01 for the next person to clear.
-The rule stays ultra-polite — dear colleague, kindly — and
-lands on the encore nobody asked for.
+Every shared kitchen has the same small tragedy: a finished lunch
+announcing itself to an empty room, beep after beep, while the
+display sits abandoned at 00:01 and the next hungry person has to
+clear someone else's countdown before heating their own food.
+
+So the rule below pleads instead of scolding. It opens with a warm
+"dear colleague, kindly", asks for the rescue at the first beep,
+admits that the whole floor knows that song by heart, and closes
+on the encore at 00:01 that nobody ever wanted.
 """
 
 import os
@@ -17,43 +21,58 @@ ENTRY = (
 )
 
 MAX_CHARS = 160
+# A rule with four beats cannot plead its case in a handful of
+# characters; anything shorter has clearly lost a beat on the way.
+MIN_CHARS = 80
 OUTPUT_PATH = "/output/entry.txt"
 
 
 def entry_text() -> str:
-    """Return the microwave rule, exactly as the judge reads it."""
+    """Hand back the exact line that will be judged."""
     return ENTRY
 
 
 def validate(text: str) -> None:
-    """Fail loudly if the rule would break the gate or the brief.
+    """Refuse anything that would break the gate or lose the joke.
 
-    Gate: UTF-8 text of 1 to 160 characters, not only white space.
-    Brief: one ultra-polite rule for a shared office microwave —
-    so it must stay a single line, keep its polite address, name
-    the beeping-lunch grievance, and end on the 00:01 punch.
+    The gate wants UTF-8 text between 1 and 160 characters, so the
+    line cannot be blank, overlong, split across lines, or impossible
+    to encode. The brief wants one ultra-polite rule, so the line
+    must keep its kind address, the beeping-lunch grievance, the
+    by-heart confession, and the 00:01 encore — and it must never
+    slip into scolding the reader.
     """
     if not text or not text.strip():
-        raise ValueError("entry is empty or only white space")
+        raise ValueError("the note is blank, and a blank note pleads with nobody")
     if len(text) > MAX_CHARS:
-        raise ValueError(f"entry is {len(text)} chars, cap is {MAX_CHARS}")
+        raise ValueError(f"the note runs to {len(text)} characters, over the {MAX_CHARS} cap")
+    if len(text) < MIN_CHARS:
+        raise ValueError(
+            f"the note is only {len(text)} characters; a four-beat plea needs at least {MIN_CHARS}"
+        )
     if "\n" in text or "\r" in text:
-        raise ValueError("entry must be one line, with no line breaks")
-    text.encode("utf-8")  # raises if it cannot be written as UTF-8
-    required = {
-        "polite address": "Dear colleague, kindly",
-        "the grievance": "rescue your lunch when it beeps",
-        "the shared truth": "learned its song by heart",
-        "the punch": "00:01 encore",
+        raise ValueError("the note must stay on a single line")
+    text.encode("utf-8")  # blows up if the line cannot be written as UTF-8
+    # A taped-up note should read like a finished sentence: capital
+    # letter up front, full stop at the end, no trailing ellipsis.
+    if not text[0].isupper():
+        raise ValueError("the note should open with a capital letter")
+    if not text.endswith("."):
+        raise ValueError("the note should close with a full stop")
+    beats = {
+        "the kind address": "Dear colleague, kindly",
+        "the rescue request": "rescue your lunch when it beeps",
+        "the by-heart confession": "learned its song by heart",
+        "the closing punch": "00:01 encore",
     }
-    missing = [name for name, needle in required.items() if needle not in text]
-    if missing:
-        raise ValueError("entry is missing: " + ", ".join(missing))
-    # Ultra-polite, never scolding: the sign pleads, it does not blame.
+    absent = [label for label, phrase in beats.items() if phrase not in text]
+    if absent:
+        raise ValueError("the note lost: " + ", ".join(absent))
+    # Politeness is the whole point: beg, never blame.
     scolding = ("you always", "never", "don't", "stop", "shame", "please!")
-    found = [word for word in scolding if word in text.lower()]
-    if found:
-        raise ValueError("entry scolds instead of pleading: " + ", ".join(found))
+    slipped = [word for word in scolding if word in text.lower()]
+    if slipped:
+        raise ValueError("the note scolds where it should plead: " + ", ".join(slipped))
 
 
 def main() -> None:
@@ -62,12 +81,12 @@ def main() -> None:
     os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
     with open(OUTPUT_PATH, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text + "\n")
-    # Read it back the way the sealed scorer will: raw bytes that
-    # must decode as UTF-8 and hold the same single line.
+    # Read the file back as bytes, the way the scorer will see it,
+    # and make sure the round trip kept the line intact.
     with open(OUTPUT_PATH, "rb") as fh:
         written = fh.read().decode("utf-8").rstrip("\n")
     if written != text:
-        raise ValueError("written entry does not match the validated rule")
+        raise ValueError("what landed on disk is not the line that was validated")
     validate(written)
     print(text)
     print(f"wrote {len(text)} characters to {OUTPUT_PATH}")
